@@ -1,4 +1,4 @@
-name: Snake
+name: Profile
 
 on:
   schedule:
@@ -10,11 +10,22 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: profile
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Draw the terminal card with fresh GitHub numbers
+        run: python3 scripts/neofetch.py dist/neofetch.svg "${{ github.repository_owner }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Draw the snake eating the contribution graph
         uses: Platane/snk@v3
         with:
