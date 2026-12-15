@@ -88,6 +88,7 @@ OUTPUT_AT = TYPE_DELAY + (len(CMD) + 2) * TYPE_MS
 LINE_MS = 28
 TOP_LANGS = 5
 BAR_CHARS = 34
+LEGEND_ROOM = W - PAD - (PAD + 40 * LOGO_FS * CHAR_W)  # from the info column to the edge
 PALETTE = (MUTED, RED, GREEN, YELLOW, BLUE, PURPLE, CYAN, FG, ORANGE, DEEP)
 
 
@@ -106,7 +107,10 @@ def fetch(login: str, token: str) -> dict:
         payload = json.load(resp)
     if payload.get("errors"):
         raise SystemExit(f"GraphQL error: {payload['errors']}")
-    return payload["data"]["user"]
+    user = (payload.get("data") or {}).get("user")
+    if not user:
+        raise SystemExit(f"GitHub returned no user for {login!r}")
+    return user
 
 
 def plural(n: int, word: str) -> str:
@@ -132,12 +136,9 @@ def summarize(user: dict, now: datetime) -> dict:
             name = edge["node"]["name"]
             sizes[name] = sizes.get(name, 0) + edge["size"]
             colors[name] = edge["node"]["color"] or COMMENT
-    total = sum(sizes.values()) or 1
+    total = sum(sizes.values())
     ranked = sorted(sizes.items(), key=lambda kv: kv[1], reverse=True)
-    top = [(name, size / total, colors[name]) for name, size in ranked[:TOP_LANGS]]
-    rest = 1 - sum(share for _, share, _ in top)
-    if rest > 0.005:
-        top.append(("Other", rest, COMMENT))
+    top = [(name, size / total, colors[name]) for name, size in ranked[:TOP_LANGS]] if total else []
 
     created = datetime.fromisoformat(user["createdAt"].replace("Z", "+00:00"))
     return {
@@ -146,9 +147,30 @@ def summarize(user: dict, now: datetime) -> dict:
         "followers": user["followers"]["totalCount"],
         "contributions": user["contributionsCollection"]["contributionCalendar"]["totalContributions"],
         "uptime": account_age(created, now),
-        "languages": top,
+        "languages": fit_legend(top),
         "updated": now.strftime("%Y-%m-%d"),
     }
+
+
+def legend_label(name: str, share: float) -> str:
+    return f"{name} {share * 100:.1f}%"
+
+
+def legend_width(langs) -> float:
+    step = LEGEND_FS * CHAR_W
+    return sum(12 + (len(legend_label(n, sh)) + 2) * step for n, sh, _ in langs)
+
+
+def fit_legend(langs: list) -> list:
+    """Fold the smallest languages into Other until the legend fits one line."""
+    langs = list(langs)
+    rest = 1 - sum(share for _, share, _ in langs) if langs else 0
+    while langs:
+        shown = langs + ([("Other", rest, COMMENT)] if rest > 0.005 else [])
+        if legend_width(shown) <= LEGEND_ROOM or len(langs) == 1:
+            return shown
+        rest += langs.pop()[1]
+    return []
 
 
 def appear(i: int) -> str:
@@ -190,9 +212,9 @@ def draw_row(kind, payload, x0, y, a, langs) -> str:
         )
     if kind == "bar":
         bar_x, bar_w = x0 + KEY_W * cw, BAR_CHARS * cw
-        x, segs = bar_x, []
+        x, segs = bar_x, [f'<rect x="{bar_x:.1f}" y="{y - 10:.1f}" width="{bar_w:.1f}" height="9" fill="{MUTED}"/>']
         for _, share, color in langs:
-            w = max(bar_w * share, 2)
+            w = bar_w * share
             segs.append(f'<rect x="{x:.1f}" y="{y - 10:.1f}" width="{w:.1f}" height="9" fill="{color}"/>')
             x += w
         return (
@@ -202,9 +224,11 @@ def draw_row(kind, payload, x0, y, a, langs) -> str:
             f'<g clip-path="url(#barclip)">{"".join(segs)}</g></g>'
         )
     if kind == "legend":
+        if not langs:
+            return f'<text x="{x0}" y="{y:.1f}" class="legend ln" {a}>no public code yet</text>'
         x, items = x0, []
         for name, share, color in langs:
-            label = f"{name} {share * 100:.1f}%"
+            label = legend_label(name, share)
             items.append(
                 f'<circle cx="{x + 4:.1f}" cy="{y - 4.5:.1f}" r="4" fill="{color}"/>'
                 f'<text x="{x + 12:.1f}" y="{y:.1f}" class="legend"{fit(len(label), LEGEND_FS)}>{escape(label)}</text>'
