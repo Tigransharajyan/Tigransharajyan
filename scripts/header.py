@@ -369,8 +369,8 @@ def total_ms():
 
 
 def build_footer():
-    fw, fh = 1200, 84
-    fs = 15
+    fw, fh = 1200, 96
+    fs = 21
     cw = fs * CHAR_W
     cmd, comment = "exit", "# thanks for stopping by, the eye keeps watching"
     line = f"❯ {cmd}  {comment}"
@@ -388,8 +388,8 @@ text{{white-space:pre;font-size:{fs}px}}
 <title>Thanks for stopping by</title>
 <style>{css}</style>
 <rect x="1" y="1" width="{fw - 2}" height="{fh - 2}" rx="18" fill="{BG}" stroke="{BORDER}" stroke-width="2"/>
-<text x="{x0:.1f}" y="{fh / 2 + 5:.1f}"{fit(len(line), fs)}><tspan class="arrow">❯</tspan> <tspan class="cmd">{cmd}</tspan>  <tspan class="cm">{comment}</tspan></text>
-<rect class="caret" x="{x0 + total_w + cw * 0.5:.1f}" y="{fh / 2 - 9:.1f}" width="{cw:.1f}" height="18" rx="1.5" fill="{BLUE}"/>
+<text x="{x0:.1f}" y="{fh / 2 + fs * 0.35:.1f}"{fit(len(line), fs)}><tspan class="arrow">❯</tspan> <tspan class="cmd">{cmd}</tspan>  <tspan class="cm">{comment}</tspan></text>
+<rect class="caret" x="{x0 + total_w + cw * 0.5:.1f}" y="{fh / 2 - fs * 0.75:.1f}" width="{cw:.1f}" height="{fs * 1.2:.0f}" rx="2" fill="{BLUE}"/>
 </svg>
 """
     out = ROOT / "assets" / "footer.svg"

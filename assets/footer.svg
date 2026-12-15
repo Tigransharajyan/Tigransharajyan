@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1200 84" width="1200" height="84" role="img" aria-label="Thanks for stopping by">
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1200 96" width="1200" height="96" role="img" aria-label="Thanks for stopping by">
 <title>Thanks for stopping by</title>
 <style>
 svg{font-family:'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace}
-text{white-space:pre;font-size:15px}
+text{white-space:pre;font-size:21px}
 .arrow{fill:#9ece6a;font-weight:700}.cmd{fill:#c0caf5}.cm{fill:#565f89}
 .caret{animation:blink 1.1s steps(1,end) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.caret{animation:none}}
 </style>
-<rect x="1" y="1" width="1198" height="82" rx="18" fill="#1a1b26" stroke="#292e42" stroke-width="2"/>
-<text x="341.2" y="47.0" textLength="504.0" lengthAdjust="spacing"><tspan class="arrow">❯</tspan> <tspan class="cmd">exit</tspan>  <tspan class="cm"># thanks for stopping by, the eye keeps watching</tspan></text>
-<rect class="caret" x="849.8" y="33.0" width="9.0" height="18" rx="1.5" fill="#7aa2f7"/>
+<rect x="1" y="1" width="1198" height="94" rx="18" fill="#1a1b26" stroke="#292e42" stroke-width="2"/>
+<text x="237.8" y="55.4" textLength="705.6" lengthAdjust="spacing"><tspan class="arrow">❯</tspan> <tspan class="cmd">exit</tspan>  <tspan class="cm"># thanks for stopping by, the eye keeps watching</tspan></text>
+<rect class="caret" x="949.6" y="32.2" width="12.6" height="25" rx="2" fill="#7aa2f7"/>
 </svg>

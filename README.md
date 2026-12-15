@@ -55,7 +55,7 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/Tigransharajyan/ascii-eye"><b>👁 ascii-eye</b></a><br/>
+      <a href="https://github.com/Tigransharajyan/ascii-eye"><b>👁️ ascii-eye</b></a><br/>
       <sub>A living ASCII eye as a Hyprland wallpaper: follows the cursor, blinks, dozes off. Pure C, ~2 MB of RAM. One-command install on Arch and CachyOS.</sub><br/><br/>
       <a href="https://github.com/Tigransharajyan/ascii-eye"><img src="https://raw.githubusercontent.com/Tigransharajyan/ascii-eye/main/assets/demo.gif" alt="ascii-eye demo" width="100%" /></a><br/>
       <img src="https://img.shields.io/badge/C-1a1b26?style=flat-square&logo=c&logoColor=7aa2f7" alt="C" />
@@ -63,7 +63,7 @@
       <img src="https://img.shields.io/badge/Hyprland-1a1b26?style=flat-square&logo=hyprland&logoColor=58e1ff" alt="Hyprland" />
     </td>
     <td width="50%" valign="top">
-      <a href="https://github.com/Tigransharajyan/cityquest"><b>🗺 CityQuest</b></a><br/>
+      <a href="https://github.com/Tigransharajyan/cityquest"><b>🗺️ CityQuest</b></a><br/>
       <sub>A Flutter app for discovering Yerevan: places, categories, favorites and city quests.</sub><br/>
       <img src="https://img.shields.io/badge/Flutter-1a1b26?style=flat-square&logo=flutter&logoColor=02569b" alt="Flutter" />
       <img src="https://img.shields.io/badge/Dart-1a1b26?style=flat-square&logo=dart&logoColor=0175c2" alt="Dart" />
@@ -85,7 +85,7 @@
 
 <div align="center">
 
-<img src="https://streak-stats.demolab.com?user=Tigransharajyan&theme=tokyonight&hide_border=true&background=1A1B26&ring=7AA2F7&fire=BB9AF7&currStreakLabel=7AA2F7" width="100%" alt="GitHub streak" />
+<img src="https://streak-stats.demolab.com?user=Tigransharajyan&theme=tokyonight&hide_border=true&background=1A1B26&ring=7AA2F7&fire=BB9AF7&currStreakLabel=7AA2F7" alt="GitHub streak" />
 
 <br/><br/>
 
