@@ -10,8 +10,8 @@ import math
 import random
 
 from svgkit import (
-    BG, BLUE, BORDER, COMMENT, CYAN, DEEP, FG, FG_DIM, FONT_STACK, GREEN,
-    MUTED, PURPLE, ROOT, CHAR_W, BLOCK_H, font_face, runs,
+    BG, BG_DARK, BLUE, BORDER, CHAR_W, COMMENT, CYAN, DEEP, FG, FG_DIM,
+    FONT_STACK, GREEN, MUTED, PURPLE, ROOT, fit, runs, trim,
 )
 
 W, H = 1200, 380
@@ -63,6 +63,8 @@ NAME = [
     "███████║██║  ██║██║  ██║   ██║   ██║██║ ╚═╝ ██║██║",
     "╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝╚═╝     ╚═╝╚═╝",
 ]
+# Name cell grid (drawn as vector shapes, so it needs no font)
+NAME_CW, NAME_CH = 9.2, 20.0
 TAGLINE = "build fast, secure backends"
 TYPE_DELAY, TYPE_MS = 700, 70
 
@@ -89,7 +91,7 @@ def line_char(slope, frac, steep_left, steep_right):
     if abs(slope) >= 0.55:
         return steep_left if slope < 0 else steep_right
     if frac < 0.34:
-        return "‾"
+        return "¯"
     if frac < 0.67:
         return "-"
     return "_"
@@ -196,30 +198,27 @@ def keyframes(name, windows, total):
     points = {0.0: 0}
     for start, end in windows:
         points[start / total * 100] = 1
-        points[end / total * 100] = points.get(end / total * 100, 0) or 0
-    stops = sorted(points.items())
-    body = "".join(f"{p:.3f}%{{opacity:{v}}}" for p, v in stops)
+        points.setdefault(end / total * 100, 0)
+    body = "".join(f"{p:.3f}%{{opacity:{v}}}" for p, v in sorted(points.items()))
     return f"@keyframes k{name}{{{body}100%{{opacity:0}}}}"
 
 
-def eye_svg():
-    total = sum(ms for _, ms in TIMELINE)
+def frame_windows():
     windows = {name: [] for name in FRAMES}
     t = 0
     for name, ms in TIMELINE:
-        windows[name].append((t, t + ms))
+        ws = windows[name]
+        if ws and ws[-1][1] == t:
+            ws[-1] = (ws[-1][0], t + ms)
+        else:
+            ws.append((t, t + ms))
         t += ms
-    # merge touching windows of the same frame
-    for name, ws in windows.items():
-        merged = []
-        for s, e in ws:
-            if merged and merged[-1][1] == s:
-                merged[-1] = (merged[-1][0], e)
-            else:
-                merged.append((s, e))
-        windows[name] = merged
+    return windows, t
 
-    css = [keyframes(n.replace("-", ""), windows[n], total) for n in FRAMES]
+
+def eye_svg():
+    windows, total = frame_windows()
+    css = [keyframes(n, windows[n], total) for n in FRAMES]
     css.append(
         ".f{opacity:0;animation-duration:%dms;animation-iteration-count:infinite;"
         "animation-timing-function:steps(1,end)}" % total
@@ -228,52 +227,82 @@ def eye_svg():
 
     groups = []
     for name, (gx, gy, op) in FRAMES.items():
-        grid = render_frame(gx, gy, op)
         lines = []
-        for row, cells in enumerate(grid):
-            body = runs(cells).rstrip()
-            if body.strip():
+        for row, cells in enumerate(render_frame(gx, gy, op)):
+            cells = trim(cells)
+            if cells:
                 y = EYE_Y + row * LH + FS * 0.78
-                lines.append(f'<text x="{EYE_X:.1f}" y="{y:.1f}">{body}</text>')
+                lines.append(f'<text x="{EYE_X:.1f}" y="{y:.1f}"{fit(len(cells), FS)}>{runs(cells)}</text>')
         groups.append(f'<g class="f f-{name}">{"".join(lines)}</g>')
 
-    dust = []
-    for col, row, ch in stars():
-        x = EYE_X + col * CW
-        y = EYE_Y + row * LH + FS * 0.78
-        dust.append(f'<text x="{x:.1f}" y="{y:.1f}">{ch}</text>')
+    dust = [
+        f'<text x="{EYE_X + col * CW:.1f}" y="{EYE_Y + row * LH + FS * 0.78:.1f}">{ch}</text>'
+        for col, row, ch in stars()
+    ]
     return "".join(css), f'<g class="dust">{"".join(dust)}</g>' + "".join(groups)
 
 
+def box_path(ch, x0, y0, w, h):
+    """Double-line box-drawing glyphs as path segments."""
+    mx, my, g = x0 + w / 2, y0 + h / 2, w * 0.17
+    r, b = x0 + w, y0 + h
+    shapes = {
+        "═": [f"M{x0:.2f} {my - g:.2f}H{r:.2f}", f"M{x0:.2f} {my + g:.2f}H{r:.2f}"],
+        "║": [f"M{mx - g:.2f} {y0:.2f}V{b:.2f}", f"M{mx + g:.2f} {y0:.2f}V{b:.2f}"],
+        "╗": [f"M{x0:.2f} {my - g:.2f}H{mx + g:.2f}V{b:.2f}", f"M{x0:.2f} {my + g:.2f}H{mx - g:.2f}V{b:.2f}"],
+        "╔": [f"M{r:.2f} {my - g:.2f}H{mx - g:.2f}V{b:.2f}", f"M{r:.2f} {my + g:.2f}H{mx + g:.2f}V{b:.2f}"],
+        "╚": [f"M{mx - g:.2f} {y0:.2f}V{my + g:.2f}H{r:.2f}", f"M{mx + g:.2f} {y0:.2f}V{my - g:.2f}H{r:.2f}"],
+        "╝": [f"M{mx + g:.2f} {y0:.2f}V{my + g:.2f}H{x0:.2f}", f"M{mx - g:.2f} {y0:.2f}V{my - g:.2f}H{x0:.2f}"],
+    }
+    return "".join(shapes.get(ch, []))
+
+
 def name_svg(x0, top):
-    fs = 15.4
-    lh = fs * BLOCK_H
-    out = []
-    for i, line in enumerate(NAME):
-        cells = [(ch, None if ch == " " else "blk" if ch == "█" else "shd") for ch in line]
-        y = top + i * lh + fs * 1.02
-        out.append(f'<text x="{x0}" y="{y:.2f}" class="name">{runs(cells)}</text>')
-    width = len(NAME[0]) * fs * CHAR_W
-    return "".join(out), width, top + len(NAME) * lh
+    """The name in 'ANSI Shadow' block letters, drawn as rectangles and lines."""
+    blocks, shadow = [], []
+    for row, line in enumerate(NAME):
+        y = top + row * NAME_CH
+        col = 0
+        while col < len(line):
+            if line[col] == "█":
+                start = col
+                while col < len(line) and line[col] == "█":
+                    col += 1
+                x = x0 + start * NAME_CW
+                blocks.append(
+                    f"M{x:.2f} {y:.2f}h{(col - start) * NAME_CW + 0.4:.2f}v{NAME_CH + 0.4:.2f}"
+                    f"h-{(col - start) * NAME_CW + 0.4:.2f}z"
+                )
+                continue
+            shadow.append(box_path(line[col], x0 + col * NAME_CW, y, NAME_CW, NAME_CH))
+            col += 1
+    width = len(NAME[0]) * NAME_CW
+    svg = (
+        f'<path d="{"".join(shadow)}" fill="none" stroke="{DEEP}" stroke-width="1.6" stroke-linecap="square"/>'
+        f'<path d="{"".join(blocks)}" fill="url(#gname)"/>'
+    )
+    return svg, width, top + len(NAME) * NAME_CH
 
 
 def build():
     eye_css, eye = eye_svg()
     right = 612
-    name, name_w, name_bottom = name_svg(right, 96)
+    name, name_w, name_bottom = name_svg(right, 92)
     type_fs = 17
-    type_w = len(TAGLINE) * type_fs * CHAR_W
-    type_x = right + 2 * type_fs * CHAR_W
-    type_y = 334
+    tcw = type_fs * CHAR_W
     n = len(TAGLINE)
+    type_w = n * tcw
+    type_x = right + 2 * tcw
+    type_y = 334
     typed = "".join(
-        f'<text x="{type_x + i * type_fs * CHAR_W:.1f}" y="{type_y}" class="typed tc" '
+        f'<text x="{type_x + i * tcw:.1f}" y="{type_y}" class="typed tc" '
         f'style="animation-delay:{TYPE_DELAY + (i + 1) * TYPE_MS}ms">{ch}</text>'
         for i, ch in enumerate(TAGLINE) if ch != " "
     )
+    sub = "APIs · databases · distributed systems · bots"
+    sub_markup = sub.replace("·", '<tspan class="dot">·</tspan>')
 
     css = f"""
-{font_face()}
 svg{{font-family:{FONT_STACK}}}
 text{{white-space:pre;font-size:{FS}px}}
 .s1{{fill:{MUTED}}}.s2{{fill:#4a5176}}.s3{{fill:#6b739c}}
@@ -281,7 +310,6 @@ text{{white-space:pre;font-size:{FS}px}}
 .hl{{fill:#ffffff}}.hl2{{fill:{FG}}}
 .lid{{fill:{FG};font-weight:700}}.lidl{{fill:{COMMENT}}}.lash{{fill:{COMMENT}}}
 .dust text{{fill:#2c3250}}
-.name{{font-size:15.4px}}.blk{{fill:url(#gname)}}.shd{{fill:{DEEP}}}
 .hi{{font-size:16px;fill:{COMMENT}}}
 .role{{font-size:25px;font-weight:700;fill:{FG}}}
 .sub{{font-size:15px;fill:{FG_DIM}}}
@@ -301,13 +329,14 @@ text{{white-space:pre;font-size:{FS}px}}
 """
     eye_cx = EYE_X + HALF_W
     eye_cy = EYE_Y + HALF_H
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="SHATIMI: backend developer from Armenia. An ASCII eye looks around and blinks.">
+    hi = "// hi there, i'm"
+    role_len = len("Backend developer · Armenia")
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="SHATIMI: backend developer from Armenia. An ASCII eye looks around and blinks.">
 <title>SHATIMI · backend developer · Armenia</title>
-<!-- Font: JetBrains Mono (SIL Open Font License 1.1), subset, see assets/fonts/OFL.txt -->
 <style>{css}</style>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#16161e"/><stop offset="1" stop-color="{BG}"/>
+    <stop offset="0" stop-color="{BG_DARK}"/><stop offset="1" stop-color="{BG}"/>
   </linearGradient>
   <radialGradient id="glow" cx="{eye_cx}" cy="{eye_cy}" r="300" gradientUnits="userSpaceOnUse">
     <stop offset="0" stop-color="{BLUE}" stop-opacity=".13"/>
@@ -321,29 +350,33 @@ text{{white-space:pre;font-size:{FS}px}}
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="22" fill="url(#bg)" stroke="{BORDER}" stroke-width="2"/>
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="22" fill="url(#glow)"/>
 {eye}
-<text x="{right}" y="80" class="hi">// hi there, i'm</text>
+<text x="{right}" y="76" class="hi"{fit(len(hi), 16)}>{hi}</text>
 {name}
-<text x="{right}" y="{name_bottom + 46:.0f}" class="role">Backend developer <tspan class="dot">·</tspan> Armenia</text>
-<text x="{right}" y="{name_bottom + 76:.0f}" class="sub">APIs <tspan class="dot">·</tspan> databases <tspan class="dot">·</tspan> distributed systems <tspan class="dot">·</tspan> bots</text>
+<text x="{right}" y="{name_bottom + 46:.0f}" class="role"{fit(role_len, 25)}>Backend developer <tspan class="dot">·</tspan> Armenia</text>
+<text x="{right}" y="{name_bottom + 76:.0f}" class="sub"{fit(len(sub), 15)}>{sub_markup}</text>
 <text x="{right}" y="{type_y}" class="prompt">❯</text>
 {typed}
-<rect id="cursor" x="{type_x:.1f}" y="{type_y - 15}" width="{type_fs * CHAR_W:.1f}" height="20" rx="1.5" fill="{BLUE}"/>
+<rect id="cursor" x="{type_x:.1f}" y="{type_y - 15}" width="{tcw:.1f}" height="20" rx="1.5" fill="{BLUE}"/>
 </svg>
 """
     out = ROOT / "assets" / "header.svg"
     out.write_text(svg, encoding="utf-8")
-    print(f"wrote {out} ({len(svg.encode()) // 1024} KiB, {sum(ms for _, ms in TIMELINE)} ms loop)")
+    print(f"wrote {out} ({len(svg.encode()) // 1024} KiB, {total_ms()} ms loop)")
+
+
+def total_ms():
+    return sum(ms for _, ms in TIMELINE)
 
 
 def build_footer():
     fw, fh = 1200, 84
-    msg = "exit  # thanks for stopping by, the eye keeps watching"
     fs = 15
     cw = fs * CHAR_W
-    total_w = (2 + len(msg)) * cw
-    x0 = (fw - total_w) / 2
+    cmd, comment = "exit", "# thanks for stopping by, the eye keeps watching"
+    line = f"❯ {cmd}  {comment}"
+    total_w = len(line) * cw
+    x0 = (fw - total_w - 1.5 * cw) / 2
     css = f"""
-{font_face()}
 svg{{font-family:{FONT_STACK}}}
 text{{white-space:pre;font-size:{fs}px}}
 .arrow{{fill:{GREEN};font-weight:700}}.cmd{{fill:{FG}}}.cm{{fill:{COMMENT}}}
@@ -351,13 +384,11 @@ text{{white-space:pre;font-size:{fs}px}}
 @keyframes blink{{50%{{opacity:0}}}}
 @media (prefers-reduced-motion:reduce){{.caret{{animation:none}}}}
 """
-    cmd, comment = msg.split("  ", 1)
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {fw} {fh}" width="{fw}" height="{fh}" role="img" aria-label="Thanks for stopping by">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 {fw} {fh}" width="{fw}" height="{fh}" role="img" aria-label="Thanks for stopping by">
 <title>Thanks for stopping by</title>
-<!-- Font: JetBrains Mono (SIL Open Font License 1.1), subset, see assets/fonts/OFL.txt -->
 <style>{css}</style>
 <rect x="1" y="1" width="{fw - 2}" height="{fh - 2}" rx="18" fill="{BG}" stroke="{BORDER}" stroke-width="2"/>
-<text x="{x0:.1f}" y="{fh / 2 + 5:.1f}"><tspan class="arrow">❯</tspan> <tspan class="cmd">{cmd}</tspan>  <tspan class="cm">{comment}</tspan></text>
+<text x="{x0:.1f}" y="{fh / 2 + 5:.1f}"{fit(len(line), fs)}><tspan class="arrow">❯</tspan> <tspan class="cmd">{cmd}</tspan>  <tspan class="cm">{comment}</tspan></text>
 <rect class="caret" x="{x0 + total_w + cw * 0.5:.1f}" y="{fh / 2 - 9:.1f}" width="{cw:.1f}" height="18" rx="1.5" fill="{BLUE}"/>
 </svg>
 """

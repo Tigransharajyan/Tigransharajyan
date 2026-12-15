@@ -16,7 +16,7 @@ from xml.sax.saxutils import escape
 
 from svgkit import (
     BG, BG_DARK, BLUE, BORDER, CHAR_W, COMMENT, CYAN, DEEP, FG, FG_DIM,
-    FONT_STACK, GREEN, MUTED, ORANGE, PURPLE, RED, YELLOW, font_face,
+    FONT_STACK, GREEN, MUTED, ORANGE, PURPLE, RED, YELLOW, fit,
 )
 
 QUERY = """
@@ -177,15 +177,15 @@ def draw_row(kind, payload, x0, y, a, langs) -> str:
     cw = INFO_FS * CHAR_W
     if kind == "title":
         return (
-            f'<text x="{x0}" y="{y:.1f}" class="ln" {a}><tspan class="user">shatimi</tspan>'
+            f'<text x="{x0}" y="{y:.1f}" class="ln" {a}{fit(len("shatimi@github"), INFO_FS)}><tspan class="user">shatimi</tspan>'
             f'<tspan class="at">@</tspan><tspan class="host">github</tspan></text>'
         )
     if kind == "rule":
-        return f'<text x="{x0}" y="{y:.1f}" class="rule ln" {a}>{"-" * 14}</text>'
+        return f'<text x="{x0}" y="{y:.1f}" class="rule ln" {a}{fit(14, INFO_FS)}>{"-" * 14}</text>'
     if kind == "kv":
         key, value = payload
         return (
-            f'<text x="{x0}" y="{y:.1f}" class="ln" {a}><tspan class="key">{escape(key.ljust(KEY_W))}</tspan>'
+            f'<text x="{x0}" y="{y:.1f}" class="ln" {a}{fit(KEY_W + len(value), INFO_FS)}><tspan class="key">{escape(key.ljust(KEY_W))}</tspan>'
             f'<tspan class="val">{escape(value)}</tspan></text>'
         )
     if kind == "bar":
@@ -196,7 +196,7 @@ def draw_row(kind, payload, x0, y, a, langs) -> str:
             segs.append(f'<rect x="{x:.1f}" y="{y - 10:.1f}" width="{w:.1f}" height="9" fill="{color}"/>')
             x += w
         return (
-            f'<g class="ln" {a}><text x="{x0}" y="{y:.1f}" class="key">{escape(payload)}</text>'
+            f'<g class="ln" {a}><text x="{x0}" y="{y:.1f}" class="key"{fit(len(payload), INFO_FS)}>{escape(payload)}</text>'
             f'<clipPath id="barclip"><rect x="{bar_x:.1f}" y="{y - 10:.1f}" '
             f'width="{bar_w:.1f}" height="9" rx="4.5"/></clipPath>'
             f'<g clip-path="url(#barclip)">{"".join(segs)}</g></g>'
@@ -207,7 +207,7 @@ def draw_row(kind, payload, x0, y, a, langs) -> str:
             label = f"{name} {share * 100:.1f}%"
             items.append(
                 f'<circle cx="{x + 4:.1f}" cy="{y - 4.5:.1f}" r="4" fill="{color}"/>'
-                f'<text x="{x + 12:.1f}" y="{y:.1f}" class="legend">{escape(label)}</text>'
+                f'<text x="{x + 12:.1f}" y="{y:.1f}" class="legend"{fit(len(label), LEGEND_FS)}>{escape(label)}</text>'
             )
             x += 12 + (len(label) + 2) * LEGEND_FS * CHAR_W
         return f'<g class="ln" {a}>{"".join(items)}</g>'
@@ -234,7 +234,7 @@ def build(s: dict) -> str:
     done_at = OUTPUT_AT + len(rows) * LINE_MS + 120
 
     out = [
-        f'<text x="{PAD}" y="{top + i * LOGO_LH + LOGO_FS:.1f}" class="logo ln" {appear(i)}>{escape(line)}</text>'
+        f'<text x="{PAD}" y="{top + i * LOGO_LH + LOGO_FS:.1f}" class="logo ln" {appear(i)}{fit(len(line), LOGO_FS)}>{escape(line)}</text>'
         for i, line in enumerate(ARCH)
     ]
     out += [
@@ -255,7 +255,6 @@ def build(s: dict) -> str:
     n = len(CMD)
 
     css = f"""
-{font_face()}
 svg{{font-family:{FONT_STACK}}}
 text{{white-space:pre;font-size:{INFO_FS}px;fill:{FG}}}
 .logo{{font-size:{LOGO_FS}px;font-weight:700;fill:url(#garch)}}
@@ -284,9 +283,8 @@ text{{white-space:pre;font-size:{INFO_FS}px;fill:{FG}}}
         f"Terminal card: Arch Linux, Hyprland, backend developer from Armenia; "
         f"{plural(s['repos'], 'public repository')}, {s['contributions']} contributions in the last year."
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{escape(label)}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{escape(label)}">
 <title>shatimi@arch: fastfetch</title>
-<!-- Font: JetBrains Mono (SIL Open Font License 1.1), subset, see assets/fonts/OFL.txt -->
 <style>{css}</style>
 <defs>
   <linearGradient id="garch" x1="0" y1="{top}" x2="0" y2="{top + logo_h:.0f}" gradientUnits="userSpaceOnUse">
@@ -298,12 +296,12 @@ text{{white-space:pre;font-size:{INFO_FS}px;fill:{FG}}}
 <line x1="2" y1="{TITLE_H + 1}" x2="{W - 2}" y2="{TITLE_H + 1}" stroke="{BORDER}" stroke-width="1.5"/>
 {dots}
 <text x="{W / 2}" y="{TITLE_H / 2 + 5.5}" text-anchor="middle" class="title">shatimi@arch: ~</text>
-<text x="{PAD}" y="{prompt_y}">{prompt}</text>
+<text x="{PAD}" y="{prompt_y}"{fit(len(PROMPT_TEXT) - 1, INFO_FS)}>{prompt}</text>
 {typed}
 <rect id="typing" x="{cursor_x:.1f}" y="{prompt_y - 13}" width="{cw:.1f}" height="17" rx="1.5" fill="{BLUE}"/>
 {"".join(out)}
 <g class="late">
-  <text x="{PAD}" y="{end_prompt_y:.0f}">{prompt}</text>
+  <text x="{PAD}" y="{end_prompt_y:.0f}"{fit(len(PROMPT_TEXT) - 1, INFO_FS)}>{prompt}</text>
   <rect class="caret" x="{cursor_x:.1f}" y="{end_prompt_y - 13:.0f}" width="{cw:.1f}" height="17" rx="1.5" fill="{BLUE}"/>
   <text x="{W - PAD}" y="{end_prompt_y:.0f}" text-anchor="end" class="stamp">updated {s['updated']}</text>
 </g>
